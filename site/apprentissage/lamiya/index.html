@@ -11,8 +11,9 @@
 <!--
   Page de suivi personnel — non listée, non indexée.
   Lāmiyyat al-Afʿāl d'Ibn Mālik : 114 abyat, pages 17 à 24 du livre.
-  Rythme : 1 bayt par jour. Page 17 déjà apprise ; page 18, bayt 1 = lundi 23 novembre 2026.
-  Tout le planning découle des constantes en tête de app.js (ANCHOR_DATE, ANCHOR_LINE).
+  Page 17 déjà apprise. Un bayt par jour du 23 novembre au 3 décembre 2026 (page 18, abyat 1 à 11),
+  puis un bayt tous les 3 jours à partir du vendredi 4 décembre (page 18, bayt 12).
+  Tout le planning découle de la table RHYTHM en tête de app.js.
 -->
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2032%2032%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27g%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%271%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%236366F1%27/%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%2306B6D4%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%2732%27%20height%3D%2732%27%20rx%3D%278%27%20fill%3D%27url%28%23g%29%27/%3E%3Ccircle%20cx%3D%2716%27%20cy%3D%2713.5%27%20r%3D%274%27%20fill%3D%27none%27%20stroke%3D%27%23fff%27%20stroke-width%3D%272.4%27/%3E%3Cpath%20d%3D%27M6%2021h20M10%2024.5h12%27%20fill%3D%27none%27%20stroke%3D%27%23fff%27%20stroke-width%3D%272.4%27%20stroke-linecap%3D%27round%27/%3E%3C/svg%3E">
@@ -160,7 +161,7 @@
     </div>
 
     <h1>لامية الأفعال</h1>
-    <p class="sub">لابن مالك رحمه الله · بيت واحد كل يوم · من الصفحة 17 إلى الصفحة 24</p>
+    <p class="sub">لابن مالك رحمه الله · بيت كل 3 أيام · من الصفحة 17 إلى الصفحة 24</p>
 
     <div class="stats">
       <div class="stat"><small>المحفوظ</small><b id="s-done">—</b></div>
@@ -183,7 +184,7 @@
 <main>
   <div class="wrap">
     <div class="tools">
-      <button class="btn" id="b-today" type="button">اذهب إلى ورد اليوم</button>
+      <button class="btn" id="b-today" type="button">اذهب إلى البيت الحالي</button>
       <button class="btn" id="b-open" type="button">فتح كل الصفحات</button>
       <button class="btn" id="b-close" type="button">طيّ كل الصفحات</button>
     </div>

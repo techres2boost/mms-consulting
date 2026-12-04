@@ -2,8 +2,12 @@
   "use strict";
 
   /* ------- Paramètres : tout le planning découle d'ici ------- */
-  var ANCHOR_DATE = "2026-11-23"; // jour du bayt ANCHOR_LINE (page 18, bayt 1)
-  var ANCHOR_LINE = 15;           // numéro global de ce bayt (la page 17 en compte 14)
+  // Chaque ligne : à partir du bayt global `from`, qui commence le `date`, un bayt tous les `days` jours.
+  // La page 17 (abyat 1 à 14) était apprise avant le début du suivi.
+  var RHYTHM = [
+    { from: 15, date: "2026-11-23", days: 1 }, // page 18, bayt 1  : un bayt par jour
+    { from: 26, date: "2026-12-04", days: 3 }  // page 18, bayt 12 : un bayt tous les 3 jours
+  ];
   var KEY = "afaqus.lamiya.v1";
 
   /* ------- Le texte : début de chaque bayt (premier hémistiche), page par page ------- */
@@ -65,10 +69,19 @@
   var now = new Date();
   var TODAY = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
   var TODAY_ISO = iso(TODAY);
-  var ANCHOR = parse(ANCHOR_DATE);
   var F_LONG = new Intl.DateTimeFormat("ar-TN", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
   var F_MID = new Intl.DateTimeFormat("ar-TN", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
   var F_SHORT = new Intl.DateTimeFormat("ar-TN", { day: "numeric", month: "long", timeZone: "UTC" });
+  function fmtRange(a, b, fmt) {
+    fmt = fmt || F_SHORT;
+    if (a === b) return fmt.format(a);
+    try { if (fmt.formatRange) return fmt.formatRange(a, b); } catch (e) {}
+    return fmt.format(a) + " – " + fmt.format(b);
+  }
+  function fromTo(a, b) {
+    return a === b ? F_LONG.format(a) : "من " + F_MID.format(a) + " إلى " + F_MID.format(b);
+  }
+  var ORD = ["الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس", "السابع"];
 
   /* ------- Accord des nombres en arabe ------- */
   function abyat(n) {
@@ -88,6 +101,12 @@
   }
 
   /* ------- Construction des abyat ------- */
+  RHYTHM.forEach(function (ph) { ph.ts = parse(ph.date); });
+  function phaseOf(n) {
+    var ph = null;
+    RHYTHM.forEach(function (x) { if (x.from <= n) ph = x; });
+    return ph;
+  }
   var LINES = [];
   var g = 0;
   PAGES.forEach(function (pg) {
@@ -99,13 +118,19 @@
         page: pg[0],
         line: i + 1,
         text: txt,
-        prior: g < ANCHOR_LINE,
-        date: g < ANCHOR_LINE ? null : ANCHOR + (g - ANCHOR_LINE) * DAY
+        prior: g < RHYTHM[0].from,
+        start: null, end: null, days: 0
       });
+      var l = LINES[LINES.length - 1], ph = phaseOf(g);
+      if (ph) {
+        l.days = ph.days;
+        l.start = ph.ts + (g - ph.from) * ph.days * DAY;
+        l.end = l.start + (ph.days - 1) * DAY;
+      }
     });
   });
   var TOTAL = LINES.length; // 114
-  var PLAN_END = LINES[TOTAL - 1].date;
+  var PLAN_END = LINES[TOTAL - 1].end;
 
   SECTIONS.forEach(function (s, i) {
     s.from = s[0];
@@ -140,7 +165,8 @@
   function isDone(l) { return !!state[l.id]; }
 
   var todayLine = null;
-  LINES.forEach(function (l) { if (l.date === TODAY) todayLine = l; });
+  LINES.forEach(function (l) { if (l.start !== null && l.start <= TODAY && TODAY <= l.end) todayLine = l; });
+  function dayNo(l) { return Math.round((TODAY - l.start) / DAY) + 1; }
 
   /* ------- Rendu des pages ------- */
   var list = document.getElementById("list");
@@ -163,7 +189,7 @@
     var m = document.createElement("span");
     m.className = "m";
     m.textContent = "البيت " + l.line + " · " + l.n + " من " + TOTAL +
-      (l.date ? " · " + F_MID.format(l.date) : " · محفوظ قبل البداية");
+      (l.start !== null ? " · " + (l.days === 1 ? F_MID.format(l.start) : fmtRange(l.start, l.end)) : " · محفوظ قبل البداية");
     lbl.appendChild(v);
     lbl.appendChild(m);
 
@@ -178,8 +204,8 @@
       row.classList.toggle("done", done);
       row.classList.toggle("today", !done && l === todayLine);
       if (done) { tag.className = "tag ok"; tag.textContent = "محفوظ"; }
-      else if (l === todayLine) { tag.className = "tag now"; tag.textContent = "اليوم"; }
-      else if (l.date !== null && l.date < TODAY) { tag.className = "tag late"; tag.textContent = "متأخر"; }
+      else if (l === todayLine) { tag.className = "tag now"; tag.textContent = l.days > 1 ? "الآن · " + dayNo(l) + "/" + l.days : "اليوم"; }
+      else if (l.end !== null && l.end < TODAY) { tag.className = "tag late"; tag.textContent = "متأخر"; }
       else { tag.className = "tag"; tag.textContent = ""; }
     };
 
@@ -207,7 +233,7 @@
     var first = lines[0], last = lines[lines.length - 1];
     em.textContent = first.prior
       ? abyat(lines.length) + " · محفوظة قبل البداية"
-      : abyat(lines.length) + " · من " + F_SHORT.format(first.date) + " إلى " + F_SHORT.format(last.date);
+      : abyat(lines.length) + " · " + fmtRange(first.start, last.end);
     t.appendChild(tt); t.appendChild(em);
     var tally = document.createElement("span"); tally.className = "tally";
     sum.appendChild(n); sum.appendChild(t); sum.appendChild(tally);
@@ -251,7 +277,7 @@
       var lines = LINES.filter(function (l) { return l.n >= it.from && l.n <= it.to; });
       var last = lines[lines.length - 1];
       var sub = "الأبيات " + it.from + "–" + it.to + " · " +
-        (last.date ? "الهدف: " + F_MID.format(last.date) : "محفوظ قبل البداية");
+        (last.end !== null ? "الهدف: " + F_MID.format(last.end) : "محفوظ قبل البداية");
       var gEl = goalEl(it.title, sub);
       container.appendChild(gEl.el);
       return { lines: lines, last: last, el: gEl.el, tag: gEl.tag };
@@ -273,7 +299,7 @@
       if (left === 0) { gl.tag.className = "tag ok"; gl.tag.textContent = "تمّ"; }
       else {
         if (!nextMarked) { gl.el.classList.add("next"); nextMarked = true; }
-        if (gl.last.date !== null && gl.last.date < TODAY) { gl.tag.className = "tag late"; gl.tag.textContent = "متأخر · بقي " + left; }
+        if (gl.last.end !== null && gl.last.end < TODAY) { gl.tag.className = "tag late"; gl.tag.textContent = "متأخر · بقي " + left; }
         else { gl.tag.className = "tag soon"; gl.tag.textContent = "بقي " + left; }
       }
     });
@@ -298,7 +324,8 @@
     document.getElementById("s-end").textContent = F_LONG.format(PLAN_END);
     document.getElementById("s-bar").style.width = (done / TOTAL * 100).toFixed(1) + "%";
 
-    // Rythme réel : 1 bayt par jour à partir d'aujourd'hui, ou de demain si le bayt du jour est déjà coché.
+    // Rythme réel : les abyat restants, au rythme actuel, à partir de la période en cours
+    // (ou de la suivante si le bayt de la période est déjà coché).
     var pace = document.getElementById("s-pace");
     if (left === 0) {
       pace.textContent = "";
@@ -306,8 +333,9 @@
       bEnd.textContent = "تمّ حفظ المتن كاملا — الحمد لله.";
       pace.appendChild(bEnd);
     } else {
-      var start = todayLine && isDone(todayLine) ? TODAY + DAY : TODAY;
-      var proj = start + (left - 1) * DAY;
+      var D = (todayLine ? phaseOf(todayLine.n) : RHYTHM[RHYTHM.length - 1]).days;
+      var base = !todayLine ? TODAY : isDone(todayLine) ? todayLine.end + DAY : todayLine.start;
+      var proj = base + (left * D - 1) * DAY;
       var diff = Math.round((proj - PLAN_END) / DAY);
       pace.textContent = "";
       if (diff === 0) {
@@ -326,11 +354,14 @@
         warn = document.getElementById("t-warn");
     var focus = todayLine;
     if (focus && isDone(focus)) {
-      var next = LINES.filter(function (l) { return !isDone(l) && l.date !== null && l.date > TODAY; })[0];
-      label.textContent = "أتممت ورد اليوم ✓ — ورد الغد";
+      var next = LINES.filter(function (l) { return !isDone(l) && l.start !== null && l.start > TODAY; })[0];
+      label.textContent = !next ? "تمّ حفظ المتن ✓"
+        : focus.days > 1 ? "أتممت البيت الحالي ✓ — البيت التالي" : "أتممت ورد اليوم ✓ — ورد الغد";
       focus = next || null;
     } else if (focus) {
-      label.textContent = "ورد اليوم";
+      label.textContent = focus.days > 1
+        ? "البيت الحالي — اليوم " + (ORD[dayNo(focus) - 1] || dayNo(focus)) + " من " + focus.days
+        : "ورد اليوم";
     } else {
       var firstLeft = LINES.filter(function (l) { return !isDone(l); })[0];
       label.textContent = firstLeft ? "البيت التالي" : "تمّ الحفظ";
@@ -339,13 +370,13 @@
     if (focus) {
       where.textContent = "الصفحة " + focus.page + " — البيت " + focus.line;
       verse.textContent = focus.text + " …";
-      when.textContent = focus.date ? F_LONG.format(focus.date) : "";
+      when.textContent = focus.start !== null ? fromTo(focus.start, focus.end) : "";
     } else {
       where.textContent = "الحمد لله";
       verse.textContent = "";
       when.textContent = "";
     }
-    var late = LINES.filter(function (l) { return !isDone(l) && l.date !== null && l.date < TODAY; });
+    var late = LINES.filter(function (l) { return !isDone(l) && l.end !== null && l.end < TODAY; });
     if (late.length) {
       warn.hidden = false;
       warn.textContent = late.length === 1
