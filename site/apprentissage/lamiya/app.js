@@ -5,8 +5,7 @@
   // Chaque ligne : à partir du bayt global `from`, qui commence le `date`, un bayt tous les `days` jours.
   // La page 17 (abyat 1 à 14) était apprise avant le début du suivi.
   var RHYTHM = [
-    { from: 15, date: "2026-11-23", days: 1 }, // page 18, bayt 1  : un bayt par jour
-    { from: 26, date: "2026-12-04", days: 3 }  // page 18, bayt 12 : un bayt tous les 3 jours
+    { from: 15, date: "2026-11-23", days: 1 }  // page 18, bayt 1 : un bayt par jour
   ];
   var KEY = "afaqus.lamiya.v1";
 
